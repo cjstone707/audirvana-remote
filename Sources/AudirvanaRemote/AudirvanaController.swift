@@ -173,9 +173,15 @@ final class AudirvanaController: ObservableObject {
         return NSImage(data: data)
     }
 
+    /// Runs an AppleScript against Audirvana, but NEVER launches it. A plain `tell application ... to ...`
+    /// relaunches the app if it has just quit, which (a) brought Audirvana back moments after it was
+    /// quit and (b) broke the one-running-instance licence when this remote runs on both machines.
+    /// So we check it is running immediately before, and again inside the script itself.
     @discardableResult
     private func execute(source: String) -> NSAppleEventDescriptor? {
-        guard let script = NSAppleScript(source: source) else { return nil }
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty else { return nil }
+        let guarded = "if application id \"\(Self.bundleID)\" is running then\n\(source)\nend if"
+        guard let script = NSAppleScript(source: guarded) else { return nil }
         var errorInfo: NSDictionary?
         let result = script.executeAndReturnError(&errorInfo)
         if let errorInfo {
