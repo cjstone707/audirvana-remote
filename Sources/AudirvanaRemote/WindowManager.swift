@@ -11,6 +11,8 @@ final class WindowManager {
 
     private static let contentWidth: CGFloat = 272
 
+    var isDetachedWindowOpen: Bool { window != nil }
+
     func showDetachedWindow(controller: AudirvanaController) {
         if let window {
             window.makeKeyAndOrderFront(nil)
@@ -51,6 +53,7 @@ final class WindowManager {
         window = newWindow
         newWindow.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        AudirvanaController.updateRemoteVisibility()
     }
 
     func closeDetachedWindow() {
@@ -72,6 +75,7 @@ final class WindowManager {
 
     fileprivate func windowDidClose() {
         window = nil
+        AudirvanaController.updateRemoteVisibility()
     }
 
     /// Snaps a live-drag's proposed height to the nearest discrete section detent.

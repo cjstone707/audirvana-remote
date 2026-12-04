@@ -6,12 +6,14 @@ import SwiftUI
 /// feedback loop when the panel was dismissed while the status item's own click tracking was
 /// still active. NSPopover's built-in outside-click handling is the standard, well-tested
 /// mechanism for exactly this status-item-anchored use case.
-final class MenuBarController: NSObject {
+final class MenuBarController: NSObject, NSPopoverDelegate {
     static let shared = MenuBarController()
 
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var controller: AudirvanaController?
+
+    var isPopoverShown: Bool { popover?.isShown ?? false }
 
     func setup(controller: AudirvanaController) {
         self.controller = controller
@@ -19,6 +21,7 @@ final class MenuBarController: NSObject {
         let pop = NSPopover()
         pop.behavior = .transient
         pop.animates = true
+        pop.delegate = self
         pop.contentViewController = NSHostingController(
             rootView: RemoteView(controller: controller, showsDetachButton: true)
         )
@@ -56,6 +59,14 @@ final class MenuBarController: NSObject {
 
     func hidePopover() {
         popover?.performClose(nil)
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        AudirvanaController.updateRemoteVisibility()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        AudirvanaController.updateRemoteVisibility()
     }
 
     @objc private func toggle(_ sender: AnyObject?) {

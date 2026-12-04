@@ -32,6 +32,28 @@ final class AudirvanaController: ObservableObject {
             .hide()
     }
 
+    private static var remoteVisible = false
+
+    /// Hides Audirvana while any remote surface (menu bar popover or detached window) is
+    /// open, and shows it again once the last one closes. Safe to call after every show/close;
+    /// it only acts when the combined visibility actually changes, so moving from the popover
+    /// to the detached window (Detach) doesn't flash Audirvana back in between.
+    static func updateRemoteVisibility() {
+        let visible = MenuBarController.shared.isPopoverShown || WindowManager.shared.isDetachedWindowOpen
+        guard visible != remoteVisible else { return }
+        remoteVisible = visible
+        if visible {
+            hideAudirvana()
+        } else {
+            // Unhide only; don't activate, so closing the popover by clicking elsewhere
+            // doesn't steal focus from whatever the user clicked.
+            NSRunningApplication
+                .runningApplications(withBundleIdentifier: bundleID)
+                .first?
+                .unhide()
+        }
+    }
+
     /// Brings Audirvana's own window to the front, e.g. for library browsing this remote doesn't cover.
     func activateAudirvana() {
         guard let app = NSRunningApplication
