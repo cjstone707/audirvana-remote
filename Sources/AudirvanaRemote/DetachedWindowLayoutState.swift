@@ -8,6 +8,9 @@ final class DetachedWindowLayoutState: ObservableObject {
     @Published var showPlayerSection = true
     @Published var showTextSection = true
     @Published var isMinified = false
+    /// Window width relative to its base width (1 = the original 272 pt). Everything in the full
+    /// layout that sizes with the window (album art, content width) multiplies by this.
+    @Published var scale: CGFloat = 1
 
     static let fullHeight: CGFloat = 480
     static let noTracksHeight: CGFloat = 445

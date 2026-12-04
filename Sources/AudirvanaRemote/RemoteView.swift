@@ -25,6 +25,8 @@ struct RemoteView: View {
         }
     }
 
+    private var scale: CGFloat { isResizeDriven ? layoutState.scale : 1 }
+
     private var showAlbumTracksSection: Bool { !isResizeDriven || layoutState.showAlbumTracksSection }
     private var showPlayerSection: Bool { !isResizeDriven || layoutState.showPlayerSection }
     private var showTextSection: Bool { !isResizeDriven || layoutState.showTextSection }
@@ -44,7 +46,7 @@ struct RemoteView: View {
                 fullView
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
-                    .frame(width: 240)
+                    .frame(width: 240 * scale)
             }
         }
         .frame(
@@ -163,7 +165,7 @@ struct RemoteView: View {
     private var fullView: some View {
         VStack(spacing: 12) {
             artworkView
-                .frame(width: 180, height: 180)
+                .frame(width: 180 * scale, height: 180 * scale)
                 .cornerRadius(10)
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
 
@@ -188,7 +190,7 @@ struct RemoteView: View {
                             .padding(.top, 2)
                     }
                 }
-                .frame(maxWidth: 220)
+                .frame(maxWidth: 220 * scale)
             }
 
             if showPlayerSection {
@@ -255,7 +257,7 @@ struct RemoteView: View {
             .font(.caption2)
             .foregroundStyle(.white.opacity(0.6))
         }
-        .frame(maxWidth: 220)
+        .frame(maxWidth: 220 * scale)
     }
 
     @ViewBuilder
@@ -302,7 +304,7 @@ struct RemoteView: View {
         }
         .font(.caption)
         .foregroundStyle(.white.opacity(0.85))
-        .frame(maxWidth: 220)
+        .frame(maxWidth: 220 * scale)
     }
 
     private static func formatted(_ seconds: Double) -> String {
