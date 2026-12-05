@@ -34,6 +34,8 @@ final class WindowManager {
             return
         }
 
+        // The layout state outlives the window, so reset it: a new window opens at the base width.
+        layoutState.scale = 1
         layoutState.apply(height: DetachedWindowLayoutState.fullHeight)
 
         let hosting = NSHostingController(
