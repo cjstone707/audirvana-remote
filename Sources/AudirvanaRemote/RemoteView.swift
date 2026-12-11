@@ -166,6 +166,11 @@ struct RemoteView: View {
         VStack(spacing: 12) {
             artworkView
                 .frame(width: 180 * scale, height: 180 * scale)
+                // An aspect-fill image overflows its frame when the cover isn't square, and
+                // that overflow would otherwise sit over (and swallow clicks meant for) the
+                // toolbar buttons above it. Clipping the frame also clips hit-testing.
+                .clipped()
+                .contentShape(Rectangle())
                 .cornerRadius(10)
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
 

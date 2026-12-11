@@ -134,6 +134,7 @@ final class AudirvanaController: ObservableObject {
             artist = ""
             album = ""
             quality = ""
+            qualityTrackURL = nil
             position = 0
             duration = 0
             artwork = nil
@@ -152,14 +153,34 @@ final class AudirvanaController: ObservableObject {
         artwork = fetchArtwork()
 
         if let trackURL = string(forProperty: "playing track url") {
-            quality = QualityReader.describe(playingTrackURLString: trackURL) ?? ""
+            updateQuality(forTrackURLString: trackURL)
             currentTrackPath = FileURLDecoding.decode(trackURL)?.path ?? ""
             updateAlbumTracks(forTrackURLString: trackURL)
         } else {
             quality = ""
+            qualityTrackURL = nil
             currentTrackPath = ""
             albumTracks = []
             currentTrackFolder = nil
+        }
+    }
+
+    /// Track files live on external volumes, where `open()` can block indefinitely (a sleeping
+    /// disk, or the one-time macOS "access files on a removable volume" prompt). File reads
+    /// therefore run off the main thread, so the UI (including the Detach button) never freezes.
+    private static let fileQueue = DispatchQueue(label: "AudirvanaRemote.file-io", qos: .utility)
+    private var qualityTrackURL: String?
+
+    private func updateQuality(forTrackURLString raw: String) {
+        guard raw != qualityTrackURL else { return }
+        qualityTrackURL = raw
+        quality = ""
+        Self.fileQueue.async { [weak self] in
+            let described = QualityReader.describe(playingTrackURLString: raw) ?? ""
+            DispatchQueue.main.async {
+                guard let self, self.qualityTrackURL == raw else { return }
+                self.quality = described
+            }
         }
     }
 
@@ -172,7 +193,14 @@ final class AudirvanaController: ObservableObject {
         let folder = fileURL.deletingLastPathComponent().path
         guard folder != currentTrackFolder else { return }
         currentTrackFolder = folder
-        albumTracks = AlbumTrackReader.tracks(inSameFolderAs: raw, artistHint: artist)
+        let artistHint = artist
+        Self.fileQueue.async { [weak self] in
+            let tracks = AlbumTrackReader.tracks(inSameFolderAs: raw, artistHint: artistHint)
+            DispatchQueue.main.async {
+                guard let self, self.currentTrackFolder == folder else { return }
+                self.albumTracks = tracks
+            }
+        }
     }
 
     private func string(forProperty property: String) -> String? {
