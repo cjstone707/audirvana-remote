@@ -152,17 +152,29 @@ final class AudirvanaController: ObservableObject {
         duration = double(forProperty: "playing track duration")
         artwork = fetchArtwork()
 
-        if let trackURL = string(forProperty: "playing track url") {
+        if let trackURL = string(forProperty: "playing track url"), !trackURL.isEmpty {
             updateQuality(forTrackURLString: trackURL)
             currentTrackPath = FileURLDecoding.decode(trackURL)?.path ?? ""
             updateAlbumTracks(forTrackURLString: trackURL)
+            if trackURL != Self.lastTrackURL { Self.lastTrackURL = trackURL }
         } else {
+            // Nothing is playing (stopped, or the queue just finished) and Audirvana's scripting
+            // interface then reports no track at all. Keep showing the last album's track list
+            // so a track can still be picked to start playback; restore it from the last-seen
+            // track if this is a fresh launch.
             quality = ""
             qualityTrackURL = nil
             currentTrackPath = ""
-            albumTracks = []
-            currentTrackFolder = nil
+            if albumTracks.isEmpty, let last = Self.lastTrackURL {
+                updateAlbumTracks(forTrackURLString: last)
+            }
         }
+    }
+
+    /// The most recent track URL seen playing, remembered across launches.
+    private static var lastTrackURL: String? {
+        get { UserDefaults.standard.string(forKey: "lastTrackURL").flatMap { $0.isEmpty ? nil : $0 } }
+        set { UserDefaults.standard.set(newValue, forKey: "lastTrackURL") }
     }
 
     /// Track files live on external volumes, where `open()` can block indefinitely (a sleeping
